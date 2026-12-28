@@ -5,7 +5,7 @@
   python app.py --build    분석 파일만 새로 만든다
   python app.py --serve    받아 둔 결과를 바로 연다
 """
-import argparse, functools, http.server, json, math, subprocess, tempfile, threading, time, webbrowser
+import argparse, functools, http.server, json, math, random, subprocess, tempfile, threading, time, webbrowser
 import urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
@@ -31,7 +31,7 @@ def fetch(rel, refresh=False):
     f = CACHE / rel
     if f.exists() and not refresh:
         return f
-    for attempt in range(4):
+    for attempt in range(8):
         try:
             with urllib.request.urlopen(SRC + rel, timeout=30) as r:
                 body = r.read()
@@ -44,7 +44,7 @@ def fetch(rel, refresh=False):
             err = e
         except OSError as e:
             err = e
-        time.sleep(2 ** attempt)
+        time.sleep(min(2 ** attempt, 15) * (0.5 + random.random()))
     if f.exists():
         print(f"  경고: {rel} 갱신 실패, 이전 파일을 사용합니다 ({err})")
         return f
@@ -65,7 +65,7 @@ def load():
     ks, kq = load_index("ks11"), load_index("kq11")
     days = ks.index.intersection(kq.index)[-KEEP:]      # 지수가 있는 날 = 실제 개장일
     print(f"시세 {len(days)}거래일 확인 중 ...")
-    with ThreadPoolExecutor(12) as ex:
+    with ThreadPoolExecutor(5) as ex:
         recent = set(days[-7:])                         # 최근 파일은 마감 뒤 다시 올라오므로 새로 받는다
         files = list(ex.map(lambda d: fetch(f"listing/krx/{d.date()}.csv", refresh=d in recent), days))
     use = {"Code": str, "Name": str, "Market": str, "Dept": str}

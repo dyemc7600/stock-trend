@@ -31,7 +31,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             cache
@@ -43,7 +43,19 @@ jobs:
         env:
           EVERY10: ${{ github.event.schedule == '3-59/10 0-6 * * 1-5' }}
         run: |
-          if [ "$EVERY10" = "true" ]; then python app.py --build --kr; else python app.py --build; fi
+          if [ "$EVERY10" = "true" ]; then only=--kr; else only=; fi
+          if ! python app.py --build $only; then
+            echo "::warning::일부 시세를 갱신하지 못했습니다"
+            # 한쪽만 실패했고 이전 결과가 있으면 나머지라도 올린다
+            test -f site/data/meta.json && test -f site/data/us-meta.json
+          fi
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            cache
+            site/data
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

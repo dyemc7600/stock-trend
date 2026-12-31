@@ -1,0 +1,12 @@
+{
+  "id": "./", "name": "모아둠", "short_name": "모아둠", "lang": "ko",
+  "description": "쇼츠, 릴스, 틱톡, 블로그 링크를 한곳에 모아 두는 보관함",
+  "start_url": "./", "scope": "./", "display": "standalone",
+  "background_color": "#f3f4f6", "theme_color": "#f3f4f6",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "share_target": {"action": "./", "method": "GET", "params": {"title": "title", "text": "text", "url": "url"}}
+}

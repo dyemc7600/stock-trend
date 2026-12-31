@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>모아둠</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15171c" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="모아둠">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <div class="top">
+    <h1>모아둠</h1>
+    <input id="q" type="search" placeholder="제목, 메모, 폴더 검색" aria-label="검색" autocomplete="off">
+    <button id="openSettings" class="quiet">설정</button>
+  </div>
+  <nav id="kinds" aria-label="종류"></nav>
+  <div class="tools" id="tools">
+    <select id="folder" aria-label="폴더"></select>
+    <button id="fav" aria-pressed="false">즐겨찾기</button>
+    <select id="sort" aria-label="정렬"><option value="new">최근 저장순</option><option value="old">오래된 순</option><option value="title">제목순</option></select>
+  </div>
+</header>
+<main>
+  <section id="ask" class="ask" hidden>
+    <p>블로그와 릴스의 제목과 사진도 자동으로 가져올까요? 켜면 저장한 주소가 외부 서비스 microlink.io로 전송됩니다.</p>
+    <div><button id="askYes" class="main">켜기</button><button id="askNo">사용 안 함</button></div>
+  </section>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" hidden></div>
+</main>
+<form id="add" class="add">
+  <input id="link" type="text" inputmode="url" placeholder="링크 붙여넣기" aria-label="저장할 링크" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button id="save" class="main">붙여넣기</button>
+</form>
+<div id="toast" class="toast" role="status"><span></span><button hidden></button></div>
+
+<dialog id="detail" aria-labelledby="dHead">
+  <div class="bar"><h2 id="dHead"></h2><button data-close class="quiet">닫기</button></div>
+  <div id="stage" class="stage"></div>
+  <div class="row"><a id="dOpen" class="btn main" target="_blank" rel="noopener noreferrer">원본 열기</a><button id="dFav" aria-pressed="false">즐겨찾기</button><button id="dShare">공유</button></div>
+  <label>제목<input id="dTitle" maxlength="300" autocomplete="off"></label>
+  <label>폴더<input id="dFolder" list="folders" maxlength="40" placeholder="고르거나 새 이름 입력" autocomplete="off"></label>
+  <datalist id="folders"></datalist>
+  <label>메모<textarea id="dMemo" rows="3" maxlength="5000"></textarea></label>
+  <div class="row"><label class="btn">표지 사진 바꾸기<input id="dThumb" type="file" accept="image/*"></label><button id="dDel" class="danger">삭제</button></div>
+  <p class="note">고친 내용은 바로 저장됩니다.</p>
+</dialog>
+
+<dialog id="settings" aria-labelledby="sHead">
+  <div class="bar"><h2 id="sHead">설정</h2><button data-close class="quiet">닫기</button></div>
+  <h3>다른 앱에서 바로 저장하기</h3>
+  <button id="install" class="main" hidden>홈 화면에 설치</button>
+  <p><b>안드로이드</b> Chrome 메뉴에서 홈 화면에 추가를 눌러 설치하세요. 그다음 유튜브, 인스타그램, 틱톡의 공유 메뉴에서 모아둠을 고르면 저장됩니다.</p>
+  <p><b>아이폰</b> Safari 공유 메뉴에서 홈 화면에 추가하세요. 영상 앱에서 링크를 복사한 뒤 모아둠을 열고 붙여넣기를 누르면 저장됩니다. 브라우저와 홈 화면 앱은 보관함이 서로 다르니 홈 화면 앱만 쓰세요.</p>
+  <h3>제목 자동으로 가져오기</h3>
+  <label class="check"><input id="lookup" type="checkbox"><span>블로그, 릴스, 일반 링크도 가져오기<small>주소가 microlink.io로 전송됩니다. 하루 사용량 제한이 있습니다. 유튜브와 틱톡은 이 설정과 관계없이 각 서비스에서 직접 가져옵니다.</small></span></label>
+  <h3>백업</h3>
+  <p>보관함은 이 기기의 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 백업해 두세요. 다른 기기로 옮길 때도 이 파일을 씁니다.</p>
+  <div class="row"><button id="export">백업 파일 저장</button><label class="btn">백업 불러오기<input id="import" type="file" accept=".json,application/json"></label></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -1,11 +1,15 @@
 import logistics from "./data-logistics.js";
 import realtor from "./data-realtor.js";
 import architect from "./data-architect.js";
+import cLogistics from "./concepts-logistics.js";
+import cRealtor from "./concepts-realtor.js";
+import cArchitect from "./concepts-architect.js";
 import { dayOf, daysTo, shuffle, choiceOrder, mark, cardNext, drawMock, grade, cleanExam } from "./logic.js";
 
 const EXAMS = { logistics, realtor, architect };
+const CONCEPTS = { logistics: cLogistics, realtor: cRealtor, architect: cArchitect };
 const KEY = "jagyeok-1";
-const VIEWS = { "": "문제 풀기", cards: "암기 카드", wrong: "오답 노트", mine: "내 문제" };
+const VIEWS = { "": "문제", learn: "개념", cards: "카드", wrong: "오답", mine: "내 문제" };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -28,7 +32,7 @@ let sayT;
 function say(t) { $("#say").textContent = t; clearTimeout(sayT); sayT = setTimeout(() => $("#say").textContent = "", 2600); }
 
 // ---------- 지금 보는 시험 ----------
-let ex, E, S, view;
+let ex, E, S, view, spot = [];
 function findQ(id) {
   const [sid, i] = id.split("-");
   if (sid === "mine") { const m = S.mine.find(m => m.id === i); return m && { id, sid: m.sid, q: m.q, a: m.a, e: m.e }; }
@@ -43,15 +47,23 @@ const wrongIds = () => allIds().filter(i => S.q[i]?.w > 0);
 const starIds = () => allIds().filter(i => S.q[i]?.star);
 const dueCards = sid => E.subjects.filter(s => !sid || s.id === sid).flatMap(s => s.c.map((_, i) => `${s.id}-${i}`)).filter(id => !S.c[id] || S.c[id].due <= dayOf());
 
+// 문제와 짝이 되는 개념의 주소. 직접 추가한 문제에는 없다.
+function conceptOf(id) {
+  const [sid, i] = id.split("-"), n = CONCEPTS[ex][sid]?.findIndex(c => c.q.includes(+i)) ?? -1;
+  return n < 0 ? "" : `<p><a class="more" href="#${ex}-learn-${sid}-${n}">개념 보기: ${CONCEPTS[ex][sid][n].t}</a></p>`;
+}
+const readN = sid => CONCEPTS[ex][sid].filter((_, i) => S.r[`${sid}-${i}`]).length;
 const go = v => { const h = "#" + ex + (v ? "-" + v : ""); if (location.hash === h) render(); else location.hash = h; };
 function route() {
-  const [e, v = ""] = location.hash.slice(1).split("-");
+  const [e, v = "", ...rest] = location.hash.slice(1).split("-");
   ex = EXAMS[e] ? e : store.exam; E = EXAMS[ex]; S = store.s[ex];
+  spot = rest;
   view = v in VIEWS || v === "quiz" ? v : "";
   if (view === "quiz" && !store.run[ex]) view = "";
   if (store.exam !== ex) { store.exam = ex; save(); }
   document.body.dataset.exam = ex;
   render(); scrollTo(0, 0);
+  if (view === "learn" && spot[1]) document.getElementById(`c-${spot[1]}`)?.scrollIntoView();
 }
 
 // ---------- 화면 ----------
@@ -64,7 +76,7 @@ function render() {
   const hero = view ? "" : `<div class="hero"><div><h1>${E.name}</h1><p>${E.format}</p><p class="dday">${d > 0 ? "D-" + d : d === 0 ? "D-day" : "D+" + -d}</p><p>${S.date ? "내가 정한 시험일" : E.dateNote}<br>${(S.date || E.date).replace(/-/g, ".")} <a href="#${ex}-mine" style="color:inherit">시험일 바꾸기</a></p></div>
     <div><h3>과목별 정답률</h3><div class="chart"><div class="cut" aria-hidden="true"><span style="left:40%">과락 40</span><span style="left:60%">합격 60</span></div>${subs.map(s => { const t = stat(s.id); return `<div class="bar"><span>${s.name}</span><div class="track"><i style="width:${t.acc}%"></i></div><b>${t.seen ? t.acc + "%" : "–"}</b></div>`; }).join("")}</div></div></div>`;
   top.innerHTML = nav + hero + `<nav class="tabs" aria-label="공부 방법">${Object.entries(VIEWS).map(([k, n]) => `<a href="#${ex}${k ? "-" + k : ""}"${k === view ? ' aria-current="page"' : ""}>${n}${k === "wrong" && wrongIds().length ? " " + wrongIds().length : ""}</a>`).join("")}</nav>`;
-  ({ "": home, cards, wrong, mine })[view]();
+  ({ "": home, learn, cards, wrong, mine })[view]();
 }
 
 function home() {
@@ -74,6 +86,21 @@ function home() {
   <section><h2>모의고사</h2><p class="soft">실제 시험보다 짧은 축소판입니다. 문항당 시간은 실제 시험에 맞췄고, 과목별 40점 이상과 평균 60점 이상이면 합격입니다.</p><div class="cards">${E.mocks.map((m, i) => { const n = m.papers.length * 10; return `<div><div><h3>${m.name} 모의고사</h3><small>${n}문항, ${Math.round(n * m.perQ / 60)}분</small></div><button class="main" data-do="mock" data-i="${i}">시작하기</button></div>`; }).join("")}</div>
   ${S.hist.length ? `<div class="list">${S.hist.slice(-5).reverse().map(h => `<div><span class="grow">${h.day.replace(/-/g, ".")} ${esc(h.name)}</span><span>평균 ${h.avg}점</span><em class="${h.pass ? "good" : "bad"}">${h.pass ? "합격" : "불합격"}</em></div>`).join("")}</div>` : ""}</section>
   <section><p class="soft">문제와 해설은 시험 범위에 맞춰 새로 만든 연습용이며 기출문제가 아닙니다. 법령은 바뀔 수 있으니 시험 전에 <a href="https://www.law.go.kr" style="color:inherit">국가법령정보센터</a>에서, 일정과 출제기준은 <a href="https://www.q-net.or.kr" style="color:inherit">큐넷</a>에서 확인하세요.</p></section>`;
+}
+
+function learn() {
+  const sid = CONCEPTS[ex][spot[0]] ? spot[0] : "", run = store.run[ex];
+  const back = run && !run.done ? `<div class="row"><span class="grow soft">풀던 문제: ${esc(run.title)}</span><button class="main" data-do="resume">문제로 돌아가기</button></div>` : "";
+  if (!sid) {
+    main.innerHTML = `<section>${back}<h2>과목별 개념 설명</h2><p class="soft">먼저 읽고 관련 문제로 확인해 보세요.</p><div class="list">${E.subjects.map(s => { const all = CONCEPTS[ex][s.id].length, n = readN(s.id); return `<div><div class="grow"><h3>${s.part ? s.part + " " : ""}${s.name}</h3><small>${n}/${all}개 읽음</small></div><a class="btn" href="#${ex}-learn-${s.id}">${n && n < all ? "이어 읽기" : "읽기"}</a></div>`; }).join("")}</div></section>`;
+    return;
+  }
+  const list = CONCEPTS[ex][sid], k = E.subjects.findIndex(s => s.id === sid), nextS = E.subjects[k + 1];
+  main.innerHTML = `<section class="quiz">${back}<div class="row"><a class="btn" href="#${ex}-learn">과목 목록</a><span class="soft" id="readn">${readN(sid)}/${list.length}개 읽음</span></div><h2>${subj(sid).name}</h2>
+  <ol class="toc">${list.map((c, i) => `<li><a href="#${ex}-learn-${sid}-${i}">${esc(c.t)}</a></li>`).join("")}</ol>
+  ${list.map((c, i) => `<article id="c-${i}"><h3>${esc(c.t)}</h3><p>${esc(c.d)}</p><ul>${c.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul>${c.x ? `<p class="why"><b>예시</b><span>${esc(c.x)}</span></p>` : ""}${c.k ? `<p class="why"><b>헷갈리기 쉬운 점</b><span>${esc(c.k)}</span></p>` : ""}
+  <div class="row"><button data-do="read" data-id="${sid}-${i}" aria-pressed="${!!S.r[`${sid}-${i}`]}">${S.r[`${sid}-${i}`] ? "✓ 읽음" : "읽음으로 표시"}</button><button class="main" data-do="drill" data-sid="${sid}" data-i="${i}">관련 문제 ${c.q.length}개 풀기</button></div></article>`).join("")}
+  ${nextS ? `<a class="btn" href="#${ex}-learn-${nextS.id}">다음 과목: ${nextS.name}</a>` : ""}</section>`;
 }
 
 let deck = null;
@@ -92,7 +119,7 @@ function cards() {
   <section><h2>요약으로 훑어보기</h2><div>${E.subjects.map(s => `<details><summary>${s.name}</summary>${s.c.map(c => `<p><b>${esc(c[0])}</b><br>${esc(c[1])}</p>`).join("")}</details>`).join("")}</div></section>`;
 }
 
-const qList = ids => `<div class="list">${ids.map(id => { const q = findQ(id); return `<details style="display:block"><summary>${esc(q.q)}</summary><p class="soft">${esc(subj(q.sid)?.name ?? "내 문제")}</p><p><b>정답: ${esc(q.a[0])}</b></p><p>${esc(q.e)}</p></details>`; }).join("")}</div>`;
+const qList = ids => `<div class="list">${ids.map(id => { const q = findQ(id); return `<details style="display:block"><summary>${esc(q.q)}</summary><p class="soft">${esc(subj(q.sid)?.name ?? "내 문제")}</p><p><b>정답: ${esc(q.a[0])}</b></p><p>${esc(q.e)}</p>${conceptOf(id)}</details>`; }).join("")}</div>`;
 function wrong() {
   const w = wrongIds(), st = starIds();
   main.innerHTML = `<section><div class="row"><div class="grow"><h2>틀린 문제 ${w.length}개</h2><p class="soft">${w.length ? "두 번 연속 맞히면 목록에서 빠집니다." : "틀린 문제가 생기면 여기에 모입니다."}</p></div>${w.length ? `<button class="main" data-do="wrongs">오답 다시 풀기</button>` : ""}</div>${w.length ? qList(w) : ""}</section>
@@ -128,7 +155,7 @@ function quiz() {
   main.innerHTML = `<section class="quiz"><div class="row"><span class="soft grow">${esc(r.end ? r.names[it.p] : subj(q.sid)?.name ?? "")}, ${r.i + 1} / ${r.items.length}</span><span class="timer" id="clock"></span><button data-do="star" aria-pressed="${!!S.q[q.id]?.star}">${S.q[q.id]?.star ? "★ 별표됨" : "☆ 별표"}</button></div>
   <h2 class="ask">${esc(q.q)}</h2>
   <div class="opts">${it.o.map((c, n) => { const cls = open ? c === 0 ? "right" : c === picked ? "wrong" : "" : c === picked ? "pick" : ""; return `<button data-do="pick" data-c="${c}" class="${cls}"${open ? " disabled" : ""}><span>${n + 1}</span><span>${esc(q.a[c])}</span><em>${cls === "right" ? "정답" : cls === "wrong" ? "내 답" : ""}</em></button>`; }).join("")}</div>
-  ${open ? `<div class="why"><em class="${picked === 0 ? "good" : "bad"}">${picked === 0 ? "맞았습니다" : "틀렸습니다"}</em><p>${esc(q.e)}</p></div>` : ""}
+  ${open ? `<div class="why"><em class="${picked === 0 ? "good" : "bad"}">${picked === 0 ? "맞았습니다" : "틀렸습니다"}</em><p>${esc(q.e)}</p>${conceptOf(q.id)}</div>` : ""}
   <div class="row"><button data-do="prev"${r.i ? "" : " disabled"}>이전</button>${r.i < r.items.length - 1 ? `<button class="main grow" data-do="next"${r.end || open ? "" : " disabled"}>다음 문제</button>` : r.end ? "" : `<button class="main grow" data-do="finish"${left ? " disabled" : ""}>결과 보기</button>`}${r.end ? `<button data-do="submit">${r.sure ? `${left}문항이 비어 있습니다. 그래도 제출` : "제출하기"}</button>` : ""}</div>
   ${r.end ? `<div class="grid" aria-label="문항 이동">${r.items.map((_, i) => `<button data-do="jump" data-i="${i}" class="${i === r.i ? "now" : ""}${r.a[i] != null ? " done" : ""}" aria-label="${i + 1}번${r.a[i] != null ? " 답함" : ""}">${i + 1}</button>`).join("")}</div>` : ""}</section>`;
   if (r.end) clock(r);
@@ -162,6 +189,8 @@ const acts = {
   mock: b => { const m = E.mocks[b.dataset.i], sets = drawMock(m, E.subjects); const items = sets.flatMap((ids, p) => ids.map(id => ({ ...order(id), p }))); start({ title: m.name + " 모의고사", names: m.papers.map(p => p.name), items, end: Date.now() + items.length * m.perQ * 1000 }); },
   pick: b => { const r = store.run[ex], c = +b.dataset.c, id = r.items[r.i].id; if (!r.end && r.a[r.i] != null) return; r.a[r.i] = c; if (!r.end) S.q[id] = mark(S.q[id], c === 0); r.sure = false; save(); quizAgain(); },
   prev: () => move(-1), next: () => move(1), jump: b => { store.run[ex].i = +b.dataset.i; save(); quizAgain(); },
+  read: b => { const id = b.dataset.id; if (S.r[id]) delete S.r[id]; else S.r[id] = 1; save(); b.setAttribute("aria-pressed", !!S.r[id]); b.textContent = S.r[id] ? "✓ 읽음" : "읽음으로 표시"; const sid = id.split("-")[0]; $("#readn").textContent = `${readN(sid)}/${CONCEPTS[ex][sid].length}개 읽음`; },
+  drill: b => { const { sid, i } = b.dataset, c = CONCEPTS[ex][sid][i]; practice(c.t, c.q.map(n => `${sid}-${n}`)); },
   submit: () => { const r = store.run[ex]; if (r.a.includes(null) && !r.sure) { r.sure = true; quizAgain(); } else submit(); },
   finish: () => { store.run[ex].done = true; save(); render(); },
   close: () => { delete store.run[ex]; save(); go(""); },
@@ -187,7 +216,7 @@ function quizAgain() { clearInterval(tick); quiz(); }
 function move(n) { const r = store.run[ex]; r.i = Math.min(Math.max(r.i + n, 0), r.items.length - 1); save(); quizAgain(); scrollTo(0, 0); }
 function card(knew) { const id = deck.ids.shift(); S.c[id] = cardNext(S.c[id], knew, dayOf()); if (!knew) deck.ids.push(id); deck.open = false; save(); render(); if (!deck) say("오늘 카드를 모두 봤습니다."); }
 
-const STARTS = ["mix", "sub", "wrongs", "stars", "mock"];
+const STARTS = ["mix", "sub", "wrongs", "stars", "mock", "drill"];
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-do]"); if (!b || b.disabled) return;
   const r = store.run[ex];

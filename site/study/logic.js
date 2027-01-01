@@ -41,10 +41,11 @@ const obj = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
 const num = v => Number.isFinite(v) && v >= 0 ? v : 0;
 export function cleanExam(raw) {
   const r = obj(raw), day = /^\d{4}-\d\d-\d\d$/;
-  const q = {}, c = {};
+  const q = {}, c = {}, read = {};
   for (const [k, v] of Object.entries(obj(r.q))) if (/^[a-z]+-\w+$/.test(k)) q[k] = { n: num(v?.n), ok: num(v?.ok), w: num(v?.w), last: v?.last ? 1 : 0, ...(v?.star ? { star: 1 } : {}) };
   for (const [k, v] of Object.entries(obj(r.c))) if (/^[a-z]+-\d+$/.test(k) && day.test(v?.due)) c[k] = { box: Math.min(num(v.box), GAPS.length - 1), due: v.due };
+  for (const [k, v] of Object.entries(obj(r.r))) if (v && /^[a-z]+-\d+$/.test(k)) read[k] = 1;
   const hist = (Array.isArray(r.hist) ? r.hist : []).filter(h => day.test(h?.day) && Array.isArray(h.scores)).map(h => ({ day: h.day, name: String(h.name), avg: num(h.avg), pass: !!h.pass, scores: h.scores.map(num) })).slice(-30);
   const mine = (Array.isArray(r.mine) ? r.mine : []).filter(m => typeof m?.id === "string" && /^\w+$/.test(m.id) && typeof m.q === "string" && Array.isArray(m.a) && m.a.length > 1 && m.a.length < 7).map(m => ({ id: m.id, sid: String(m.sid), q: m.q, a: m.a.map(String), e: String(m.e ?? "") }));
-  return { q, c, hist, mine, ...(day.test(r.date) ? { date: r.date } : {}) };
+  return { q, c, r: read, hist, mine, ...(day.test(r.date) ? { date: r.date } : {}) };
 }

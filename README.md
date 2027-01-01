@@ -38,3 +38,10 @@ GitHub에서는 `.github/workflows/update.yml`이 평일 장중 약 10분마다 
 쇼츠, 릴스, 틱톡, 블로그 등의 링크를 모아 두는 별도의 웹앱입니다. 종목판과 코드나 데이터를 공유하지 않습니다.
 `python app.py --serve` 뒤 `http://localhost:8000/archive/`에서 열고, 배포하면 Pages 주소의 `/archive/`에 올라갑니다.
 보관함은 각 기기의 브라우저(IndexedDB)에만 저장되며 영상 파일은 내려받지 않습니다. 테스트는 `node --test test_archive.mjs`입니다.
+
+## 자격증 공부방 (site/study)
+
+물류관리사, 공인중개사, 건축기사 필기를 공부하는 별도의 웹앱입니다. 과목별 문제, 암기 카드, 오답 노트, 축소 모의고사가 있고 시험마다 기록이 따로 쌓입니다.
+`python app.py --serve` 뒤 `http://localhost:8000/study/`에서 열고, 배포하면 Pages 주소의 `/study/`에 올라갑니다.
+문제는 `data-*.js`에 있습니다. 정답을 첫 보기로 쓰고, 기록이 순서로 연결되므로 새 문제는 목록 끝에 더합니다. 기출문제가 아니라 새로 만든 연습 문제이며, 법령 문항은 시험 전에 현행 법령과 대조해야 합니다.
+기록은 각 브라우저(localStorage)에만 저장됩니다. 테스트는 `node --test test_study.mjs`입니다.

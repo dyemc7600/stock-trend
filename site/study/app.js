@@ -62,6 +62,7 @@ function route() {
   if (view === "quiz" && !store.run[ex]) view = "";
   if (store.exam !== ex) { store.exam = ex; save(); }
   document.body.dataset.exam = ex;
+  $("meta[name=theme-color]").content = getComputedStyle(top).backgroundColor;
   render(); scrollTo(0, 0);
   if (view === "learn" && spot[1]) document.getElementById(`c-${spot[1]}`)?.scrollIntoView();
 }
